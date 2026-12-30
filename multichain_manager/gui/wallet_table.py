@@ -38,8 +38,8 @@ class WalletTable(QWidget):
         vbox.addWidget(self.table)
         self._rows = []
 
-    def set_rows(self, rows):
-        """rows: lista de dicts com as chaves abaixo."""
+    def set_rows(self, rows, total=None):
+        """rows: lista de dicts com as chaves abaixo (ja limitada pela UI)."""
         self._rows = rows
         self.table.setSortingEnabled(False)
         self.table.setRowCount(len(rows))
@@ -70,4 +70,10 @@ class WalletTable(QWidget):
             self.table.setItem(r, 8, it2)
         self.table.resizeColumnsToContents()
         self.table.setSortingEnabled(True)
-        self.label.setText("%d chave(s) registrada(s)." % len(rows))
+        if total is None:
+            total = len(rows)
+        if total > len(rows):
+            self.label.setText("%d chave(s) carregada(s); exibindo as %d mais recentes." % (
+                total, len(rows)))
+        else:
+            self.label.setText("%d chave(s) registrada(s)." % len(rows))

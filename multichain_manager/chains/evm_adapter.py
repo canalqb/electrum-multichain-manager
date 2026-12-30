@@ -38,6 +38,10 @@ _INDEX_FILE = os.path.join(os.path.dirname(_HERE), "data", "evm_indexers.json")
 
 _ROUTESCAN_BASE = "https://api.routescan.io/v2/network/mainnet/evm/{cid}/etherscan/api"
 _ETHERSCAN_V2 = "https://api.etherscan.io/v2/api"
+# Explorador oficial da zkSync Era (API compativel com Etherscan; publica, sem chave).
+_ETHERSCAN_COMPAT = {
+    324: "https://block-explorer-api.mainnet.zksync.io/api",
+}
 
 _UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) multichain-manager/1.0",
        "Accept": "application/json"}
@@ -87,7 +91,7 @@ def _get_json(url, timeout=10):
 def query_rpc(chain, address, timeout=10):
     """Retorna dict com nonce/balance/is_contract/block; status 'ok' ou 'error'."""
     urls = chain.get("rpcs") or []
-    pool = RpcPool(urls, timeout=timeout)
+    pool = RpcPool(urls, timeout=timeout, max_urls=3)
     calls = [
         ("eth_getTransactionCount", [address, "latest"]),
         ("eth_getBalance", [address, "latest"]),
@@ -124,7 +128,12 @@ def _blockscout_counters(host, address, timeout=10):
 
 def _routescan_ok_check(chain_id, address, timeout=10):
     """Routescan etherscan-compat: txlist + tokentx + txlistinternal (1 item)."""
-    base = _ROUTESCAN_BASE.format(cid=int(chain_id))
+    return _etherscan_compat_ok(_ROUTESCAN_BASE.format(cid=int(chain_id)), address,
+                                timeout=timeout)
+
+
+def _etherscan_compat_ok(base, address, timeout=10):
+    """API estilo Etherscan (txlist/tokentx/txlistinternal, 1 item)."""
     q = urllib.parse.urlencode({"module": "account", "address": address,
                                 "page": 1, "offset": 1})
     total = 0
@@ -187,6 +196,14 @@ def query_indexers(chain, address, timeout=10, etherscan_api_key=None):
             results.append(r)
         except Exception as e:
             results.append({"status": "error", "provider": "routescan", "error": str(e)[:100]})
+    compat = _ETHERSCAN_COMPAT.get(cid)
+    if compat:
+        try:
+            r = _etherscan_compat_ok(compat, address, timeout=timeout)
+            r["provider"] = "explorer_api"
+            results.append(r)
+        except Exception as e:
+            results.append({"status": "error", "provider": "explorer_api", "error": str(e)[:100]})
     if etherscan_api_key:
         try:
             r = _etherscan_v2(cid, address, etherscan_api_key, timeout=timeout)
@@ -238,9 +255,24 @@ def evaluate(rpc, indexer_results):
 
 
 def query_address(chain, address, timeout=10, etherscan_api_key=None):
-    """Consulta completa de UM endereco em UMA rede. Retorna dict."""
-    rpc = query_rpc(chain, address, timeout=timeout)
-    idx = query_indexers(chain, address, timeout=timeout, etherscan_api_key=etherscan_api_key)
+    """Consulta completa de UM endereco em UMA rede. Retorna dict.
+
+    Ordem otimizada: primeiro os indexadores de historico (baratos e ja bastam
+    para ver tx); se algum indexador ja enxergar transacao, o RPC nem eh chamado.
+    Caso contrario o RPC eh consultado (nonce/saldo/codigo) e o resultado eh
+    combinado por evaluate().
+    """
+    idx_timeout = max(3, min(int(timeout or 10), 8))
+    idx = query_indexers(chain, address, timeout=idx_timeout, etherscan_api_key=etherscan_api_key)
+    for r in idx:
+        if r.get("status") == "ok" and (r.get("tx_count", 0) > 0 or r.get("token_transfers", 0) > 0):
+            status, tx_count, detail = evaluate(None, idx)
+            return {
+                "chainId": int(chain["chainId"]), "chain": chain.get("name"),
+                "address": address, "status": "tx", "tx_count": None,
+                "detail": detail, "rpc": None, "indexers": idx,
+            }
+    rpc = query_rpc(chain, address, timeout=max(3, min(int(timeout or 10), 8)))
     status, tx_count, detail = evaluate(rpc, idx)
     return {
         "chainId": int(chain["chainId"]), "chain": chain.get("name"),

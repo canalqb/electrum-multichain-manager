@@ -113,15 +113,17 @@ class Service:
         return [int(c["chainId"]) for c in self.selected_chains(allow_download=False)]
 
     # ---------------- 1) ingestao ----------------
-    def add_keys(self, text=None, wifs=None, source="", origin="user"):
+    def add_keys(self, text=None, wifs=None, source="", origin="user", progress=None, cancel=None):
         new = dup = inv = 0
         errs = []
         if text:
-            a, b, c, e = self.registry.add_text_keys(text, source=source, origin=origin)
-            new += a; dup += b; inv += c; errs += e
+            a, b, c, d = self.registry.add_text_keys(text, source=source, origin=origin,
+                                                     progress=progress, cancel=cancel)
+            new += a; dup += b; inv += c; errs += d
         if wifs:
-            a, b, c, e = self.registry.add_text_keys("\n".join(wifs), source=source, origin=origin)
-            new += a; dup += b; inv += c; errs += e
+            a, b, c, d = self.registry.add_wif_list(wifs, source=source, origin=origin,
+                                                    progress=progress, cancel=cancel)
+            new += a; dup += b; inv += c; errs += d
         return {"new": new, "duplicate": dup, "invalid": inv, "errors": errs}
 
     def add_open_wallet_keys(self, wif_list, wallet_label=""):
@@ -142,22 +144,17 @@ class Service:
 
     # ---------------- 3) verificacao ----------------
     def verify_all(self, progress=None, cancel=None, only_uncertain=False,
-                   btc_workers=8, evm_workers=10, trx_workers=4, timeout=12,
+                   btc_workers=8, evm_workers=24, trx_workers=4, timeout=12,
                    use_esplora=True, use_bci=False, etherscan_api_key=None):
         """Verifica TODAS as chaves carregadas. Nao faz nada se nem todas estiverem carregadas."""
         if not self.is_fully_loaded():
             raise RuntimeError("carregamento incompleto: carregue 100%% das chaves antes de verificar")
         self._cancel.clear()
         cancel_fn = cancel or self._cancel.is_set
-        rows = self.store.loaded_keys()
-        priv_hexes = [r["priv_hex"] for r in rows]
         if only_uncertain:
-            keep = []
-            for ph in priv_hexes:
-                kv = self.store.get_meta("key_verdict_" + ph, None)
-                if kv is None or kv != "tx":
-                    keep.append(ph)
-            priv_hexes = keep
+            priv_hexes = self.store.uncertain_priv_hexes()
+        else:
+            priv_hexes = self.store.loaded_priv_hexes()
         if not priv_hexes:
             return {"checked": 0}
         # expectativa de redes EVM (para checagem final). Em thread de fundo,
@@ -197,7 +194,6 @@ class Service:
             verdict, reason = ta.key_verdict(
                 (bv["verdict"],) if bv else None, trx_state, ev, expected_ids)
             self.store.save_key_verdict(ph, verdict, reason)
-            self.store.set_meta("key_verdict_" + ph, verdict)
             summary[verdict] = summary.get(verdict, 0) + 1
             if progress:
                 progress("verdict", 0, 0)
@@ -216,13 +212,9 @@ class Service:
     # ---------------- relatorio ----------------
     def dashboard(self):
         c = self.store.counts()
-        rows = self.store.loaded_keys()
         by_chain = {}
-        for r in rows:
-            ph = r["priv_hex"]
-            for cid, v in self.store.evm_verdicts_for(ph).items():
-                d = by_chain.setdefault(cid, {"tx": 0, "clean": 0, "inconclusive": 0})
-                d[v["verdict"]] = d.get(v["verdict"], 0) + 1
+        for cid, stats in self.store.evm_chain_totals().items():
+            by_chain[cid] = dict(stats)
         return {"counts": c, "by_chain": by_chain,
                 "evm_expected": self.expected_evm_ids(),
                 "fully_loaded": self.is_fully_loaded()}

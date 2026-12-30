@@ -10,7 +10,7 @@ nunca chama rede no thread principal.
 import threading
 import time
 
-from PyQt6.QtCore import QThread, Qt, pyqtSignal
+from PyQt6.QtCore import QThread, QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (QCheckBox, QDialog, QFileDialog, QGridLayout, QGroupBox,
                              QHBoxLayout, QLabel, QMessageBox, QPlainTextEdit,
@@ -48,10 +48,13 @@ class Dashboard(QWidget):
         "start": "Iniciando...", "btc-electrum": "BTC: servidores Electrum (consenso)",
         "btc-esplora": "BTC: Esplora (Blockstream/mempool.space)", "trx": "TRON: Tronscan/TronGrid",
         "evm": "EVM: RPC + indexadores", "load": "Carregando (derivando enderecos)",
+        "wallet": "Lendo carteira Electrum", "add": "Registrando chaves",
         "done": "Concluído",
     }
+    MAX_WALLET_ROWS = 500
+    MAX_NETWORK_ROWS = 400
 
-    def __init__(self, main_window, plugin, service):
+    def __init__(self, main_window, plugin, service, primary=False):
         super().__init__()
         self.main_window = main_window
         self.plugin = plugin
@@ -60,7 +63,27 @@ class Dashboard(QWidget):
         self._main_window = main_window
         self._worker = None
         self._cancel_flag = threading.Event()
+        self._primary = primary
+        self._auto_timer = None
         self._build()
+        if primary:
+            self._auto_timer = QTimer(self)
+            self._auto_timer.setInterval(8000)
+            self._auto_timer.timeout.connect(self._check_wallet_changes)
+            self._auto_timer.start()
+
+    def stop_auto(self):
+        """Para o timer de auto-importacao e sinaliza cancelamento do worker."""
+        try:
+            self._cancel_flag.set()
+        except Exception:
+            pass
+        t = getattr(self, "_auto_timer", None)
+        if t is not None:
+            try:
+                t.stop()
+            except Exception:
+                pass
 
     # ---------------------------------------------------------------- UI
     def _build(self):
@@ -211,15 +234,15 @@ class Dashboard(QWidget):
         self.btn_clean.setEnabled(c["clean"] > 0 and not (self._worker and self._worker.isRunning()))
         if c["keys"] and not fully:
             self.lbl_protect.setText(
-                "Carregamento incompleto: %d pendente(s) e %d com erro. A verificação e a exclusão "
-                "só são liberadas quando 100% das chaves estiverem carregadas." % (c["pending"], c["errors"]))
+                ("Carregamento incompleto: %d pendente(s) e %d com erro. A verificação e a exclusão "
+                 "só são liberadas quando 100%% das chaves estiverem carregadas.") % (c["pending"], c["errors"]))
         elif c["inconclusive"] and fully:
             self.lbl_protect.setText(
                 "Proteção ativa: existem %d chave(s) inconclusiva(s). Nenhuma delas pode ser excluída. "
                 "Só chaves 100%% sem tx em TODAS as redes são elegíveis." % c["inconclusive"])
         elif fully and c["loaded"]:
             self.lbl_protect.setText(
-                "100%% carregado. Verificação disponível. Exclusão só para chaves 'sem transações' em todas as redes.")
+                "100% carregado. Verificação disponível. Exclusão só para chaves 'sem transações' em todas as redes.")
         else:
             self.lbl_protect.setText("Registre chaves (WIF/hex) para começar. Nada é excluído sem 100% de certeza.")
 
@@ -235,35 +258,41 @@ class Dashboard(QWidget):
             ids = self.service.expected_evm_ids()
             self.lbl_net.setText("Redes EVM selecionadas: %d (Chainlist). Cobertura de indexadores verificada no arquivo de dados." % len(ids))
         except Exception as e:
+            ids = []
             self.lbl_net.setText("Redes EVM: %s" % e)
         self.lbl_loadstate.setText(
             "Estado do carregamento: %s" % ("100% carregado" if self.service.is_fully_loaded() else "incompleto"))
-        # tabela
-        rows = []
-        for r in self.service.store.loaded_keys():
-            item = dict(r)
-            ph = r["priv_hex"]
-            item["btc"] = {k: v[0] for k, v in self.service.store.btc_addresses_for(ph).items()}
-            item["btc_addresses"] = self.service.store.btc_addresses_for(ph)
-            item["key_verdict"] = r.get("key_verdict") or None
-            rows.append(item)
-        self.wallet_table.set_rows(rows)
+        # tabela: apenas as ultimas MAX_WALLET_ROWS chaves carregadas (evita travar a UI)
+        try:
+            rows = []
+            for r in self.service.store.loaded_keys(limit=self.MAX_WALLET_ROWS):
+                item = dict(r)
+                ph = r["priv_hex"]
+                addrs = self.service.store.btc_addresses_for(ph)
+                item["btc_addresses"] = addrs
+                item["btc"] = {k: v[0] for k, v in addrs.items()}
+                item["key_verdict"] = r.get("key_verdict") or None
+                rows.append(item)
+            total_loaded = c["loaded"]
+            self.wallet_table.set_rows(rows, total=total_loaded)
+        except Exception as e:
+            self._log("tabela: %s" % e)
         # redes
         try:
-            self.service.ensure_chains()
-            cids = self.service.expected_evm_ids()
+            if not self.service.chainlist.chains:
+                self.service.ensure_chains()
+            cids = ids
             names = {cid: (self.service.chainlist.get(cid) or {}).get("name", "?") for cid in cids}
             from ..chains.evm_adapter import load_indexers
             idx = load_indexers()
             bs = idx.get("blockscout_hosts") or {}
             rs = idx.get("routescan_chains") or []
-            indexed = {cid: bool(bs.get(str(cid)) or cid in rs) for cid in cids}
-            by_chain = {}
-            for r in rows:
-                for cid, v in self.service.store.evm_verdicts_for(r["priv_hex"]).items():
-                    d = by_chain.setdefault(cid, {"tx": 0, "clean": 0, "inconclusive": 0})
-                    d[v["verdict"]] = d.get(v["verdict"], 0) + 1
-            self.network_table.set_rows(sorted(by_chain.items()), names=names, indexed=indexed)
+            indexed = {cid: bool(bs.get(str(cid)) or cid in rs or cid == 324) for cid in cids}
+            by_chain = self.service.store.evm_chain_totals()
+            items = sorted(by_chain.items())
+            if len(items) > self.MAX_NETWORK_ROWS:
+                items = items[:self.MAX_NETWORK_ROWS]
+            self.network_table.set_rows(items, names=names, indexed=indexed)
         except Exception as e:
             self._log("redes: %s" % e)
         self._after_state()
@@ -282,6 +311,8 @@ class Dashboard(QWidget):
         w.start()
 
     def _on_progress(self, phase, done, total):
+        if phase == "verdict":
+            return
         label = self.PHASE_LABEL.get(phase, phase)
         if total:
             self.progress.setMaximum(total)
@@ -315,94 +346,205 @@ class Dashboard(QWidget):
 
     def on_add_keys(self):
         text = self.edit_keys.toPlainText()
-        res = self.service.add_keys(text=text, source="colado", origin="user")
-        self._log("Registradas: %d novas, %d duplicadas, %d inválidas." % (
-            res["new"], res["duplicate"], res["invalid"]))
-        for e in res["errors"][:10]:
-            self._log("  inválida: %s" % e)
-        self.refresh()
-        self._auto_pipeline()
-
-    def on_add_wallet(self):
-        if not self.wallet:
-            QMessageBox.information(self, "MultiChain Manager", "Nenhuma carteira aberta.")
+        if not text.strip():
             return
+
+        def job(progress):
+            self._cancel_flag.clear()
+            return self.service.add_keys(
+                text=text, source="colado", origin="user",
+                progress=lambda d, t: progress("add", d, t),
+                cancel=self._cancel_flag.is_set)
+
+        def ok(res):
+            self._log("Registradas: %d novas, %d duplicadas, %d inválidas." % (
+                res["new"], res["duplicate"], res["invalid"]))
+            for e in res["errors"][:10]:
+                self._log("  inválida: %s" % e)
+            self._auto_pipeline()
+        self._start(job, ok)
+
+    # ---------------------------------------------------------------- carteira aberta
+    def _wallet_address_snapshot(self):
+        """Lista de enderecos da carteira aberta (rapido, apenas memoria)."""
         w = self.wallet
-        if not w.can_export():
-            QMessageBox.warning(self, "MultiChain Manager",
-                                "Esta carteira não permite exportar chaves privadas.")
+        if not w:
+            return None
+        try:
+            addrs = list(w.get_addresses())
+        except Exception:
+            return None
+        addrs.sort()
+        return addrs
+
+    def _wallet_needs_password(self):
+        try:
+            return bool(self.wallet and self.wallet.has_password())
+        except Exception:
+            return False
+
+    def _wallet_can_export(self):
+        try:
+            return bool(self.wallet and self.wallet.can_export())
+        except Exception:
+            return False
+
+    def on_add_wallet(self, force=False, auto=False):
+        """Exporta e registra (em segundo plano) as chaves da carteira Electrum aberta.
+        force=True tambem reconsulta chaves ja registradas (ex.: apos desbloquear).
+        auto=True: chamada automatica (sem janelas de aviso)."""
+        if auto and self._worker and self._worker.isRunning():
+            return
+        if not self.wallet:
+            if not auto:
+                QMessageBox.information(self, "MultiChain Manager", "Nenhuma carteira aberta.")
+            return
+        if not self._wallet_can_export():
+            if not auto:
+                QMessageBox.warning(self, "MultiChain Manager",
+                                    "Esta carteira não permite exportar chaves privadas.")
             return
         password = None
-        if w.has_password():
-            from electrum.gui.qt.password_dialog import PasswordDialog
-            d = PasswordDialog(self.main_window, "Senha da carteira para exportar WIF")
-            password = d.run()
+        if self._wallet_needs_password():
+            password = getattr(self.plugin, "_session_password", None)
             if password is None:
-                return
-        addrs = list(w.get_addresses())
-
-        def export_job(progress):
-            wifs = []
-            total = len(addrs) or 1
-            for i, a in enumerate(addrs):
+                from electrum.gui.qt.password_dialog import PasswordDialog
+                d = PasswordDialog(self.main_window, "Senha da carteira para exportar WIF")
+                password = d.run()
+                if password is None:
+                    return
                 try:
-                    wifs.append(w.export_private_key(a, password))
+                    self.plugin._session_password = password
                 except Exception:
                     pass
-                if i % 200 == 0:
-                    progress("load", 0, 0)
-            return wifs
+        key = getattr(self.wallet, "basename", None) or "wallet"
+        addrs = self._wallet_address_snapshot()
+        if addrs is None:
+            return
+        try:
+            self.plugin._auto_wallet_key = (key, int(self.service.store.counts()["keys"]))
+            self.plugin._auto_wallet_count = len(addrs)
+        except Exception:
+            pass
+        self._run_wallet_import(key, addrs, password, self.wallet, force=force)
 
-        def exported(wifs):
-            if not wifs:
-                QMessageBox.information(self, "MultiChain Manager",
-                                        "Nenhuma chave exportável encontrada.")
-                return
+    def _run_wallet_import(self, key, addrs, password, wallet_obj, force=False):
+        snapshot = list(addrs)
+
+        def job(progress):
+            self._cancel_flag.clear()
+            wifs = []
+            seen = set()
+            total = len(snapshot) or 1
+            for i, a in enumerate(snapshot):
+                if self._cancel_flag.is_set():
+                    break
+                try:
+                    wif = wallet_obj.export_private_key(a, password)
+                except Exception:
+                    wif = None
+                if wif and wif not in seen:
+                    seen.add(wif)
+                    wifs.append(wif)
+                if i % 200 == 0 or i + 1 == total:
+                    progress("wallet", i + 1, total)
             res = self.service.add_keys(
                 wifs=wifs,
-                source="electrum:%s" % (getattr(w, "basename", "wallet") or "wallet"),
-                origin="electrum")
-            self._log("Carteira aberta: %d chave(s) nova(s), %d duplicada(s), %d inválida(s)." % (
-                res["new"], res["duplicate"], res["invalid"]))
-            self.refresh()
+                source="electrum:%s" % key,
+                origin="electrum",
+                progress=lambda d, t: progress("add", d, t),
+                cancel=self._cancel_flag.is_set)
+            res["exported"] = len(wifs)
+            res["addresses"] = len(snapshot)
+            return res
+
+        def ok(res):
+            self._log("Carteira aberta (%s): %d endereço(s), %d WIF(s) exportado(s); "
+                      "%d nova(s), %d duplicada(s), %d inválida(s)." % (
+                          key, res.get("addresses", 0), res.get("exported", 0),
+                          res["new"], res["duplicate"], res["invalid"]))
+            try:
+                self.plugin._auto_wallet_key = (key, int(self.service.store.counts()["keys"]))
+                self.plugin._auto_wallet_count = len(snapshot)
+            except Exception:
+                pass
             self._auto_pipeline()
-        self._start(export_job, exported)
+        self._start(job, ok)
+
+    def _check_wallet_changes(self):
+        """Timer (somente na aba principal): detecta enderecos novos importados
+        na carteira Electrum e registra automaticamente em segundo plano."""
+        try:
+            if not self.wallet:
+                return
+            if self._worker and self._worker.isRunning():
+                return
+            if not self._wallet_can_export():
+                return
+            addrs = self._wallet_address_snapshot()
+            if addrs is None:
+                return
+            key = getattr(self.wallet, "basename", None) or "wallet"
+            state = getattr(self.plugin, "_auto_wallet_key", None)
+            prev_count = getattr(self.plugin, "_auto_wallet_count", None)
+            if state and state[0] == key and prev_count == len(addrs):
+                return
+            if self._wallet_needs_password() and getattr(self.plugin, "_session_password", None) is None:
+                # sem senha em memoria: nao interrompe o usuario; sera importado
+                # na proxima abertura/desbloqueio da carteira.
+                return
+            if state != (key, int(self.service.store.counts()["keys"])):
+                self._log("Novos endereços detectados na carteira aberta: importando em segundo plano...")
+                self.on_add_wallet()
+        except Exception as e:
+            try:
+                self._log("auto: %s" % e)
+            except Exception:
+                pass
 
     def on_import_csv(self):
         fn, _ = QFileDialog.getOpenFileName(self, "Importar CSV", "", "CSV (*.csv *.txt);;Todos (*)")
         if not fn:
             return
-        import csv
-        keys = []
-        with open(fn, "r", encoding="utf-8", errors="replace") as f:
-            sample = f.read(4096)
-            f.seek(0)
-            delim = ";" if sample.count(";") >= sample.count(",") else ","
-            rd = csv.reader(f, delimiter=delim)
-            header = next(rd, None)
-            cols = None
-            if header:
-                low = [h.strip().lower() for h in header]
-                for cand in ("wif", "wif_compressed", "wif_uncompressed", "private_hex", "hex", "private_key", "key"):
-                    if cand in low:
-                        cols = [low.index(cand)]
-                        break
-                # tenta varias colunas wif
-                cols = [i for i, h in enumerate(low) if "wif" in h or "hex" in h or h in ("key", "private_key")] or cols
-            for row in rd:
-                if cols:
-                    for i in cols:
-                        if i < len(row) and row[i].strip():
-                            keys.append(row[i].strip())
-                else:
-                    for cell in row:
-                        if cell.strip():
-                            keys.append(cell.strip())
-        res = self.service.add_keys(text="\n".join(keys), source="csv:%s" % fn, origin="file")
-        self._log("CSV: %d nova(s), %d duplicada(s), %d inválida(s)." % (
-            res["new"], res["duplicate"], res["invalid"]))
-        self.refresh()
-        self._auto_pipeline()
+
+        def job(progress):
+            self._cancel_flag.clear()
+            import csv
+            keys = []
+            with open(fn, "r", encoding="utf-8", errors="replace") as f:
+                sample = f.read(4096)
+                f.seek(0)
+                delim = ";" if sample.count(";") >= sample.count(",") else ","
+                rd = csv.reader(f, delimiter=delim)
+                header = next(rd, None)
+                cols = None
+                if header:
+                    low = [h.strip().lower() for h in header]
+                    for cand in ("wif", "wif_compressed", "wif_uncompressed", "private_hex", "hex", "private_key", "key"):
+                        if cand in low:
+                            cols = [low.index(cand)]
+                            break
+                    # tenta varias colunas wif
+                    cols = [i for i, h in enumerate(low) if "wif" in h or "hex" in h or h in ("key", "private_key")] or cols
+                for row in rd:
+                    if cols:
+                        for i in cols:
+                            if i < len(row) and row[i].strip():
+                                keys.append(row[i].strip())
+                    else:
+                        for cell in row:
+                            if cell.strip():
+                                keys.append(cell.strip())
+            return self.service.add_keys(
+                text="\n".join(keys), source="csv:%s" % fn, origin="file",
+                progress=lambda d, t: progress("add", d, t),
+                cancel=self._cancel_flag.is_set)
+
+        def ok(res):
+            self._log("CSV (%s): %d nova(s), %d duplicada(s), %d inválida(s)." % (
+                fn, res["new"], res["duplicate"], res["invalid"]))
+            self._auto_pipeline()
+        self._start(job, ok)
 
     def _auto_pipeline(self):
         """Fluxo pedido pelo usuario: primeiro carregar TODAS as chaves (derivar
@@ -410,9 +552,11 @@ class Dashboard(QWidget):
         iniciar a verificacao de tx em BTC/TRX/EVM."""
         if self._worker and self._worker.isRunning():
             return
-        if self.service.store.counts()["pending"] == 0:
-            if self.auto_verify_check.isChecked() and self.service.is_fully_loaded():
-                self.on_verify_all()
+        c = self.service.store.counts()
+        if c["pending"] == 0:
+            if (self.auto_verify_check.isChecked() and self.service.is_fully_loaded()
+                    and c["unverified"] > 0):
+                self.on_recheck()
             return
         def job(progress):
             self._cancel_flag.clear()
@@ -426,7 +570,8 @@ class Dashboard(QWidget):
             if self.service.is_fully_loaded():
                 self._log("100% carregado.")
                 if self.auto_verify_check.isChecked():
-                    self.on_verify_all()
+                    # consults only keys without verdict or inconclusive (avoids redoing 'tx')
+                    self.on_recheck()
             else:
                 self._log("Carregamento incompleto (%d pendentes, %d erros): verificacao bloqueada." % (
                     res["pending"], res["errors"]))

@@ -78,13 +78,8 @@ def hash160_of(b):
     return bu.hash160(b)
 
 
-def addresses_for_priv(k):
-    """Retorna dict tipo -> (endereco, scriptPubKey).
-
-    Tipos: p2pkh (comprimida, '1...'), p2pkh_u (nao comprimida, '1...'),
-    p2wpkh ('bc1q...'), p2wpkh_p2sh ('3...'), p2tr ('bc1p...').
-    """
-    x, y = pubkey_xy(k)
+def addresses_from_xy(x, y):
+    """Enderecos a partir do ponto publico (x, y) — evita recalcular k*G."""
     pub_c = (b"\x02" if y % 2 == 0 else b"\x03") + x.to_bytes(32, "big")
     pub_u = b"\x04" + x.to_bytes(32, "big") + y.to_bytes(32, "big")
     out = {}
@@ -99,6 +94,16 @@ def addresses_for_priv(k):
     xonly = x.to_bytes(32, "big")
     out["p2tr"] = (bech32_encode_segwit("bc", 1, xonly), b"\x51\x20" + xonly)
     return out
+
+
+def addresses_for_priv(k):
+    """Retorna dict tipo -> (endereco, scriptPubKey).
+
+    Tipos: p2pkh (comprimida, '1...'), p2pkh_u (nao comprimida, '1...'),
+    p2wpkh ('bc1q...'), p2wpkh_p2sh ('3...'), p2tr ('bc1p...').
+    """
+    x, y = pubkey_xy(k)
+    return addresses_from_xy(x, y)
 
 
 def scripthash(script):

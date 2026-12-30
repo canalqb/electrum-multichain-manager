@@ -21,39 +21,59 @@ class WalletRegistry:
         self.store = store
 
     # ---------- entrada de chaves ----------
-    def add_text_keys(self, text, source="", origin="user"):
+    def add_text_keys(self, text, source="", origin="user", progress=None, cancel=None):
         """Recebe texto com uma ou mais chaves (WIF/hex/decimal, um por linha,
-        separadas por virgula/ponto-e-virgula/espaco) e registra. Retorna
+        separadas por virgula/ponto-e-virgula/espaco/tab) e registra. Retorna
         (novas, duplicadas, invalidas, erros[list])."""
         tokens = []
         for raw in (text or "").replace(",", "\n").replace(";", "\n").replace("\t", "\n").split("\n"):
             for part in raw.split():
                 if part.strip():
                     tokens.append(part.strip())
+        return self.add_tokens(tokens, source=source, origin=origin,
+                               progress=progress, cancel=cancel)
+
+    def add_wif_list(self, wifs, source="", origin="electrum", progress=None, cancel=None):
+        return self.add_tokens([w for w in (wifs or []) if w], source=source, origin=origin,
+                               progress=progress, cancel=cancel)
+
+    def add_tokens(self, tokens, source="", origin="user", progress=None, cancel=None):
+        """Registra uma lista de chaves ja separadas. Usa insercao em lote no SQLite
+        (rapido mesmo com dezenas de milhares de chaves)."""
+        total = len(tokens)
         new = dup = 0
         errors = []
-        newly_added = []
-        for tok in tokens:
+        known = self.store.all_priv_hexes()
+        rows = []
+        seen = set()
+        for i, tok in enumerate(tokens):
+            if cancel and cancel():
+                break
             try:
                 priv_hex, src = keys.parse_key(tok)
             except Exception as e:
-                errors.append("%s: %s" % (tok[:24], str(e)[:60]))
-                continue
-            # ja presente?
-            if self.store.get_key(priv_hex) is not None:
-                dup += 1
-                continue
-            d = keys.derive_all(priv_hex)
-            if self.store.add_key(priv_hex, d["wif_c"], d["wif_u"], d["eth_address"],
-                                  d["trx_address"], source=source or src, origin=origin):
-                new += 1
-                newly_added.append(priv_hex)
+                errors.append("%s: %s" % (str(tok)[:24], str(e)[:60]))
             else:
-                dup += 1
+                if priv_hex in known or priv_hex in seen:
+                    dup += 1
+                else:
+                    try:
+                        d = keys.derive_all(priv_hex)
+                    except Exception as e:
+                        errors.append("%s: %s" % (priv_hex[:16], str(e)[:60]))
+                    else:
+                        seen.add(priv_hex)
+                        rows.append((priv_hex, d["wif_c"], d["wif_u"], d["eth_address"],
+                                     d["trx_address"], source or src, origin))
+            if progress and (i % 100 == 0 or i + 1 == total):
+                progress(i + 1, total)
+        if rows:
+            new = self.store.add_keys_bulk(rows)
+            dup += len(rows) - new
         return new, dup, len(errors), errors
 
     def add_from_wif_list(self, wifs, source="", origin="electrum"):
-        return self.add_text_keys("\n".join(wifs), source=source, origin=origin)
+        return self.add_wif_list(wifs, source=source, origin=origin)
 
     # ---------- carregamento (derivacao de enderecos + gravacao em btc_addresses) ----------
     def load_pending(self, progress=None, cancel=None):
@@ -63,6 +83,7 @@ class WalletRegistry:
         done = 0
         loaded = 0
         errors = 0
+        batch = []
         for row in pending:
             if cancel and cancel():
                 break
@@ -72,14 +93,19 @@ class WalletRegistry:
                 addrs = {}
                 for kind, addr in d["btc"].items():
                     addrs[kind] = (addr, d["btc_scripthash"][kind])
-                self.store.mark_loaded(priv_hex, addrs)
+                batch.append((priv_hex, addrs, d["eth_address"], d["trx_address"]))
                 loaded += 1
             except Exception as e:
                 self.store.mark_load_error(row["priv_hex"], str(e))
                 errors += 1
             done += 1
+            if len(batch) >= 200:
+                self.store.mark_loaded_many(batch)
+                batch = []
             if progress:
                 progress(done, total)
+        if batch:
+            self.store.mark_loaded_many(batch)
         return loaded, errors
 
     def load_state_counts(self):

@@ -2,7 +2,7 @@
   "name": "multichain_manager",
   "fullname": "MultiChain Wallet Manager",
   "author": "CanalQb",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Gerenciador multichain: consulta BTC (multiproveedor), TRX e EVM (Chainlist), registra carteiras com tx e remove com segurança apenas carteiras 100% sem tx.",
   "available_for": ["qt"]
 }

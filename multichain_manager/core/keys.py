@@ -57,10 +57,14 @@ def parse_key(text):
     return "%064x" % k, ("wif_c" if compressed else "wif_u")
 
 
-def _eth_address(k):
-    x, y = bu.pubkey_from_priv(k)
+def _eth_address_from_xy(x, y):
     pub = b"\x04" + x.to_bytes(32, "big") + y.to_bytes(32, "big")
     return "0x" + keccak256(pub[1:])[-20:].hex()
+
+
+def _eth_address(k):
+    x, y = bu.pubkey_from_priv(k)
+    return _eth_address_from_xy(x, y)
 
 
 def _trx_address(eth_addr):
@@ -69,9 +73,14 @@ def _trx_address(eth_addr):
 
 
 def derive_all(priv_hex):
-    """Deriva tudo que eh derivavel de uma chave privada secp256k1."""
+    """Deriva tudo que eh derivavel de uma chave privada secp256k1.
+
+    A multiplicacao k*G eh feita UMA vez e reaproveitada para BTC (5 tipos),
+    ETH/EVM e TRON.
+    """
     k = int(priv_hex, 16)
-    btc = U.addresses_for_priv(k)
+    x, y = bu.pubkey_from_priv(k)
+    btc = U.addresses_from_xy(x, y)
     out = {
         "priv_hex": "%064x" % k,
         "wif_c": bu.wif_from_priv(k, True),
@@ -82,6 +91,6 @@ def derive_all(priv_hex):
     for typ, (addr, script) in btc.items():
         out["btc"][typ] = addr
         out["btc_scripthash"][typ] = U.scripthash(script)
-    out["eth_address"] = _eth_address(k)
+    out["eth_address"] = _eth_address_from_xy(x, y)
     out["trx_address"] = _trx_address(out["eth_address"])
     return out

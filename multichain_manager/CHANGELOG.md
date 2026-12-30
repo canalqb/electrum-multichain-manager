@@ -1,5 +1,25 @@
 # Changelog — MultiChain Wallet Manager
 
+## 1.1.0 — 2026-12-30
+
+- Corrige o `TypeError: not enough arguments for format string` no painel
+  (`lbl_protect`, literal `100%` dentro de string formatada com `%` sem escape).
+- A aba **MultiChain Manager** agora importa automaticamente, em segundo plano, as
+  chaves da carteira Electrum aberta (como o "Endereços TRX" do tronwif):
+  exporta os WIFs em QThread, registra em lote, deriva e encadeia o carregamento/verificação.
+  Um timer (8 s) detecta endereços recém-importados na carteira e registra sem travar a UI.
+  Carteira com senha: pede a senha uma vez (guarda só em memória até fechar a carteira).
+- Importação de chaves coladas, de CSV e da carteira aberta passou a rodar em segundo
+  plano (Worker/QThread), com progresso e botão Cancelar; a interface não trava mais.
+- `refresh()` deixou de ser O(n²) (agregado `evm_chain_totals()` + apenas as últimas 500
+  chaves na tabela; títulos indicam a quantidade total).
+- EVM muito mais rápido: consulta indexador primeiro (vê tx e economiza RPC), RPC limitado
+  a 3 URLs por rede com timeout ≤8 s, pool de 24 workers; zkSync (324) usa o explorador
+  oficial (API compatível Etherscan); removidos 3 hosts Blockscout mortos (324 antigo,
+  5108, 892). Scan completo das ~1.855 redes: ~3 min/chave (antes >12 min).
+- Inserção em lote no SQLite (`add_keys_bulk`, `mark_loaded_many`) e derivação de chaves
+  em ~1,0 ms (reaproveita k·G). Reconsulta automática só das chaves sem veredicto/inconclusivas.
+
 ## 1.0.0 — 2026-12-30
 
 - Novo plugin **MultiChain Wallet Manager** (`multichain_manager`) para Electrum 4.8.2.

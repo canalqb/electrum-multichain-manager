@@ -34,7 +34,11 @@ class Plugin(BasePlugin):
         super().__init__(parent, config, name)
         self._service = None
         self._tabs = {}
+        self._dashboards = {}
         self._threads = []
+        self._session_password = None
+        self._auto_wallet_key = None
+        self._auto_wallet_count = None
         try:
             from . import _diag
             _diag("Plugin Qt instanciado: %s" % name)
@@ -77,11 +81,20 @@ class Plugin(BasePlugin):
             container = QWidget()
             v = QVBoxLayout(container)
             v.setContentsMargins(0, 0, 0, 0)
-            dash = Dashboard(window, self, self.service)
+            dash = Dashboard(window, self, self.service, primary=True)
+            dash.wallet = wallet
             v.addWidget(dash)
             window.tabs.addTab(container, read_QIcon("tab_history.png"), _("MultiChain Manager"))
             self._tabs[id(window)] = container
+            self._dashboards[id(window)] = dash
             dash.refresh()
+            # Importa automaticamente (em segundo plano) as chaves da carteira
+            # Electrum aberta, como a aba "Enderecos TRX" do tronwif faz.
+            try:
+                from PyQt6.QtCore import QTimer
+                QTimer.singleShot(1200, lambda: dash.on_add_wallet(auto=True))
+            except Exception:
+                pass
         except Exception as e:
             self.logger.info(f"multichain_manager: nao foi possivel criar a aba: {e!r}")
             try:
@@ -93,8 +106,17 @@ class Plugin(BasePlugin):
 
     @hook
     def close_wallet(self, wallet, *args, **kwargs):
+        self._session_password = None
+        self._auto_wallet_key = None
+        self._auto_wallet_count = None
         for key in list(self._tabs.keys()):
             tab = self._tabs.pop(key, None)
+            dash = self._dashboards.pop(key, None)
+            if dash is not None:
+                try:
+                    dash.stop_auto()
+                except Exception:
+                    pass
             if tab is not None:
                 try:
                     tab.deleteLater()
@@ -104,6 +126,14 @@ class Plugin(BasePlugin):
     def on_close(self):
         for key in list(self._tabs.keys()):
             self._tabs.pop(key, None)
+        for key in list(self._dashboards.keys()):
+            dash = self._dashboards.pop(key, None)
+            if dash is not None:
+                try:
+                    dash.stop_auto()
+                except Exception:
+                    pass
+        self._session_password = None
         try:
             if self._service is not None:
                 self._service.store.close()
@@ -117,6 +147,7 @@ class Plugin(BasePlugin):
         from PyQt6.QtWidgets import QVBoxLayout
         v = QVBoxLayout(dlg)
         dash = Dashboard(window, self, self.service)
+        dash.wallet = getattr(window, "wallet", None)
         v.addWidget(dash)
         close = QPushButton(_("Fechar"))
         close.clicked.connect(dlg.accept)

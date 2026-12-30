@@ -166,16 +166,59 @@ class Store:
             self._con.commit()
             return cur.rowcount > 0
 
+    def add_keys_bulk(self, rows):
+        """Insere varias chaves numa unica transacao (rapido para importacoes grandes).
+        rows: (priv_hex, wif_c, wif_u, eth_address, trx_address, source, origin).
+        Retorna quantas eram novas."""
+        if not rows:
+            return 0
+        now = time.time()
+        with self._lock:
+            before = self._con.total_changes
+            self._con.executemany(
+                "INSERT OR IGNORE INTO keys(priv_hex, wif_c, wif_u, eth_address, trx_address, "
+                "source, origin, added_at, load_state) VALUES(?,?,?,?,?,?,?,?, 'pending')",
+                [(r[0], r[1], r[2], r[3], r[4], r[5], r[6], now) for r in rows])
+            self._con.commit()
+            return self._con.total_changes - before
+
+    def all_priv_hexes(self):
+        """Conjunto de todas as chaves ja registradas (consulta unica)."""
+        with self._lock:
+            return {r[0] for r in self._con.execute("SELECT priv_hex FROM keys").fetchall()}
+
+    def known_btc_addresses(self):
+        """Conjunto de todos os enderecos BTC derivados ja registrados (5 tipos por chave)."""
+        with self._lock:
+            return {r[0] for r in self._con.execute(
+                "SELECT DISTINCT address FROM btc_addresses").fetchall()}
+
     def mark_loaded(self, priv_hex, btc_addresses):
         """btc_addresses: dict kind -> (address, scripthash)."""
+        self.mark_loaded_many([(priv_hex, btc_addresses, None, None)])
+
+    def mark_loaded_many(self, items):
+        """items: lista de (priv_hex, btc_addresses, eth_address, trx_address).
+        Grava enderecos BTC e marca como loaded numa unica transacao."""
+        if not items:
+            return
+        now = time.time()
+        addr_rows = []
+        upd_rows = []
+        for ph, addrs, eth, trx in items:
+            for kind, (addr, sh) in (addrs or {}).items():
+                addr_rows.append((ph, kind, addr, sh))
+            upd_rows.append((now, eth, trx, ph))
         with self._lock:
+            if addr_rows:
+                self._con.executemany(
+                    "INSERT OR REPLACE INTO btc_addresses(priv_hex, kind, address, scripthash) "
+                    "VALUES(?,?,?,?)", addr_rows)
             self._con.executemany(
-                "INSERT OR REPLACE INTO btc_addresses(priv_hex, kind, address, scripthash) "
-                "VALUES(?,?,?,?)",
-                [(priv_hex, kind, addr, sh) for kind, (addr, sh) in btc_addresses.items()])
-            self._con.execute(
-                "UPDATE keys SET load_state='loaded', load_error='', loaded_at=? WHERE priv_hex=?",
-                (time.time(), priv_hex))
+                "UPDATE keys SET load_state='loaded', load_error='', loaded_at=?, "
+                "eth_address=COALESCE(NULLIF(eth_address,''), ?), "
+                "trx_address=COALESCE(NULLIF(trx_address,''), ?) WHERE priv_hex=?",
+                upd_rows)
             self._con.commit()
 
     def mark_load_error(self, priv_hex, error):
@@ -192,13 +235,47 @@ class Store:
         with self._lock:
             return [dict(r) for r in self._con.execute(q).fetchall()]
 
-    def loaded_keys(self):
+    def pending_priv_hexes(self, limit=500):
         with self._lock:
             rows = self._con.execute(
-                "SELECT k.*, v.verdict AS key_verdict, v.reason AS verdict_reason, v.updated_at AS verdict_at "
-                "FROM keys k LEFT JOIN key_verdicts v ON v.priv_hex = k.priv_hex "
-                "WHERE k.load_state='loaded' ORDER BY k.added_at").fetchall()
+                "SELECT priv_hex FROM keys WHERE load_state='pending' ORDER BY added_at LIMIT ?",
+                (int(limit),)).fetchall()
+            return [r[0] for r in rows]
+
+    def loaded_priv_hexes(self):
+        with self._lock:
+            return [r[0] for r in self._con.execute(
+                "SELECT priv_hex FROM keys WHERE load_state='loaded' ORDER BY added_at").fetchall()]
+
+    def uncertain_priv_hexes(self):
+        """Chaves carregadas sem veredicto ou com veredicto 'inconclusive'."""
+        with self._lock:
+            return [r[0] for r in self._con.execute(
+                "SELECT k.priv_hex FROM keys k LEFT JOIN key_verdicts v ON v.priv_hex = k.priv_hex "
+                "WHERE k.load_state='loaded' AND (v.verdict IS NULL OR v.verdict='inconclusive') "
+                "ORDER BY k.added_at").fetchall()]
+
+    def loaded_keys(self, limit=None):
+        q = ("SELECT k.*, v.verdict AS key_verdict, v.reason AS verdict_reason, v.updated_at AS verdict_at "
+             "FROM keys k LEFT JOIN key_verdicts v ON v.priv_hex = k.priv_hex "
+             "WHERE k.load_state='loaded' ORDER BY k.added_at DESC")
+        with self._lock:
+            if limit:
+                rows = self._con.execute(q + " LIMIT ?", (int(limit),)).fetchall()
+            else:
+                rows = self._con.execute(q).fetchall()
             return [dict(r) for r in rows]
+
+    def evm_chain_totals(self):
+        """Agregado por rede: {chain_id: {'tx': n, 'clean': n, 'inconclusive': n}}."""
+        with self._lock:
+            rows = self._con.execute(
+                "SELECT chain_id, verdict, COUNT(*) AS n FROM evm_verdicts "
+                "GROUP BY chain_id, verdict").fetchall()
+        out = {}
+        for r in rows:
+            out.setdefault(int(r["chain_id"]), {})[r["verdict"]] = int(r["n"])
+        return out
 
     def get_key(self, priv_hex):
         with self._lock:

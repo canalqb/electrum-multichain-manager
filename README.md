@@ -79,7 +79,7 @@ Depois abra o Electrum → Configurações → Configurar plugins → **MultiCha
 
 
 ### Instalação — Opção B (ZIP externo)
-Use `multichain_manager\dist\multichain_manager-1.0.0.zip` em Configurações → Plugins → Adicionar
+Use `multichain_manager\dist\multichain_manager-1.1.0.zip` em Configurações → Plugins → Adicionar
 plugin. O Electrum 4.8.x exige a senha de autorização de plugins; o `__init__.py` instala um
 localizador próprio de subpacotes para o plugin funcionar dentro do ZIP.
 
@@ -132,7 +132,7 @@ multichain_manager/         plugin MultiChain Wallet Manager
   data/      evm_indexers.json
   tests/     test_trx test_evm test_scanner test_cleanup test_service
   trx_fix/   trx_address_list.py (cópia corrigida para aplicar ao tronwif instalado)
-  dist/      multichain_manager-1.0.0.zip
+  dist/      multichain_manager-1.1.0.zip
   instalar_plugin.ps1  aplicar_correcao_trx.ps1  README_MULTICHAIN.md  CHANGELOG.md
 image/                      capturas do README do TronWif
 ```

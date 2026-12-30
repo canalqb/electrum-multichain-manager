@@ -16,7 +16,7 @@ jobs:
         run: |
           python - <<'PY'
           import os, zipfile
-          out = "multichain_manager-1.0.0.zip"
+          out = "multichain_manager-1.1.0.zip"
           with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
               for root, dirs, files in os.walk("multichain_manager"):
                   dirs[:] = [d for d in dirs if d not in ("__pycache__", "dist", "tests")]
@@ -28,4 +28,4 @@ jobs:
           PY
       - uses: softprops/action-gh-release@v2
         with:
-          files: multichain_manager-1.0.0.zip
+          files: multichain_manager-1.1.0.zip

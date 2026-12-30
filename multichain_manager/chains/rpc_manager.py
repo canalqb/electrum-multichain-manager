@@ -8,7 +8,7 @@ import urllib.request
 _HEADERS = {"Content-Type": "application/json", "User-Agent": "multichain-manager/1.0"}
 
 
-def rpc_call(url, method, params=None, timeout=10, retries=1):
+def rpc_call(url, method, params=None, timeout=10, retries=0):
     payload = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method,
                           "params": params or []}).encode()
     last = None
@@ -53,15 +53,21 @@ def rpc_batch(url, calls, timeout=10):
 
 
 class RpcPool:
-    """Tenta varios RPCs de uma rede ate um responder."""
+    """Tenta alguns RPCs de uma rede ate um responder.
 
-    def __init__(self, urls, timeout=10):
-        self.urls = [u for u in (urls or []) if isinstance(u, str) and u.startswith("https://")]
+    Limita o numero de URLs tentadas (as primeiras sao os RPCs confiaveis do
+    proprio plugin) e nao repete uma URL que deu timeout — assim redes com
+    endpoints mortos nao travam a verificacao.
+    """
+
+    def __init__(self, urls, timeout=10, max_urls=3):
+        urls = [u for u in (urls or []) if isinstance(u, str) and u.startswith("https://")]
+        self.urls = urls[:max(1, int(max_urls))]
         self.timeout = timeout
 
     def call(self, method, params=None, timeout=None):
         errs = []
-        for u in self.urls[:8]:
+        for u in self.urls:
             try:
                 return rpc_call(u, method, params, timeout=timeout or self.timeout)
             except Exception as e:
@@ -70,7 +76,7 @@ class RpcPool:
 
     def batch(self, calls, timeout=None):
         errs = []
-        for u in self.urls[:8]:
+        for u in self.urls:
             try:
                 return rpc_batch(u, calls, timeout=timeout or self.timeout)
             except Exception as e:

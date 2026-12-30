@@ -1,0 +1,31 @@
+name: Release plugin ZIP
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Empacotar multichain_manager
+        run: |
+          python - <<'PY'
+          import os, zipfile
+          out = "multichain_manager-1.0.0.zip"
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+              for root, dirs, files in os.walk("multichain_manager"):
+                  dirs[:] = [d for d in dirs if d not in ("__pycache__", "dist", "tests")]
+                  for fn in files:
+                      if fn.endswith((".pyc", ".ps1", ".md")) or fn == "README_MULTICHAIN.md":
+                          continue
+                      full = os.path.join(root, fn)
+                      z.write(full, "multichain_manager/" + os.path.relpath(full, "multichain_manager").replace("\\", "/"))
+          PY
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: multichain_manager-1.0.0.zip

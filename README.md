@@ -67,7 +67,7 @@ irm https://raw.githubusercontent.com/canalqb/electrum-multichain-manager/main/i
 Ele baixa o ZIP do repositório, copia para
 `C:\Program Files\Electrum\_internal\electrum\plugins\multichain_manager`, aplica a
 correção do `tronwif` (com backup), habilita o plugin no config (sem BOM) e abre o Electrum.
-Também há `multichain_manager\instalar.bat` para executar localmente.
+Também há `instalar.bat` (na raiz do repositório) para executar localmente.
 
 ### Instalação — Opção A (recomendada, plugin interno)
 Feche o Electrum e, no PowerShell **como Administrador**:

@@ -1,5 +1,15 @@
 # Changelog — MultiChain Wallet Manager
 
+## 1.1.1 — 2026-12-30
+
+- Nova aba **"ETH e Camadas"** no painel: para cada chave carregada mostra o endereço
+  ETH/EVM e o resultado por rede (Ethereum, Arbitrum, Optimism, Base, Polygon, zkSync Era,
+  Linea, Scroll, Avalanche, Mantle, Gnosis) + resumo das demais redes EVM e o veredicto.
+  Atualiza sozinha a cada 3 s quando visível.
+- `Dashboard` não chama mais `refresh()` no construtor (o `qt.py` chama dentro de
+  try/except e grava diagnóstico em `~/.multichain_manager/plugin.log`), evitando que
+  um erro de formatação impeça a criação da aba.
+
 ## 1.1.0 — 2026-12-30
 
 - Corrige o `TypeError: not enough arguments for format string` no painel

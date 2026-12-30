@@ -84,6 +84,12 @@ class Dashboard(QWidget):
                 t.stop()
             except Exception:
                 pass
+        et = getattr(self, "evm_tab", None)
+        if et is not None:
+            try:
+                et.stop()
+            except Exception:
+                pass
 
     # ---------------------------------------------------------------- UI
     def _build(self):
@@ -205,12 +211,16 @@ class Dashboard(QWidget):
         tabs.addTab(self.wallet_table, "Carteiras / Chaves")
         self.network_table = NetworkStatusTable()
         tabs.addTab(self.network_table, "Redes EVM")
+        from ..gui.evm_tab import EvmStatusTab
+        self.evm_tab = EvmStatusTab(self.service)
+        tabs.addTab(self.evm_tab, "ETH e Camadas")
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
         tabs.addTab(self.log, "Log")
         vbox.addWidget(tabs, 1)
 
-        self.refresh()
+        # refresh e feito depois pelo chamador (qt.py), dentro de try/except,
+        # para que um erro de formatacao nunca derrube a criacao da aba.
 
     # ---------------------------------------------------------------- helpers
     def _log(self, msg):
@@ -295,6 +305,11 @@ class Dashboard(QWidget):
             self.network_table.set_rows(items, names=names, indexed=indexed)
         except Exception as e:
             self._log("redes: %s" % e)
+        try:
+            if self.evm_tab.isVisible():
+                self.evm_tab.refresh()
+        except Exception:
+            pass
         self._after_state()
 
     # ---------------------------------------------------------------- acoes

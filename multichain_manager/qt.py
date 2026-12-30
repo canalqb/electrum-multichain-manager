@@ -87,7 +87,15 @@ class Plugin(BasePlugin):
             window.tabs.addTab(container, read_QIcon("tab_history.png"), _("MultiChain Manager"))
             self._tabs[id(window)] = container
             self._dashboards[id(window)] = dash
-            dash.refresh()
+            try:
+                dash.refresh()
+            except Exception as re:
+                try:
+                    from . import _diag
+                    import traceback
+                    _diag("ERRO no refresh inicial: %r\n%s" % (re, traceback.format_exc()))
+                except Exception:
+                    pass
             # Importa automaticamente (em segundo plano) as chaves da carteira
             # Electrum aberta, como a aba "Enderecos TRX" do tronwif faz.
             try:

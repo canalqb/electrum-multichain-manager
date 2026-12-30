@@ -1,5 +1,11 @@
 # Changelog — MultiChain Wallet Manager
 
+## 1.1.2 — 2026-12-30
+
+- Se a montagem do painel falhar por qualquer motivo, `qt.py` cria a aba mesmo assim
+  com uma mensagem de erro e grava o traceback em `~/.multichain_manager/plugin.log`
+  (a aba nunca mais "some"; antes um erro de formatação a deixava de fora).
+
 ## 1.1.1 — 2026-12-30
 
 - Nova aba **"ETH e Camadas"** no painel: para cada chave carregada mostra o endereço

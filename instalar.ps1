@@ -11,7 +11,7 @@
 # =============================================================================
 $ErrorActionPreference = 'Stop'
 $RepoRaw    = 'https://raw.githubusercontent.com/canalqb/electrum-multichain-manager/main'
-$ZipUrl     = "$RepoRaw/multichain_manager/dist/multichain_manager-1.1.1.zip"
+$ZipUrl     = "$RepoRaw/multichain_manager/dist/multichain_manager-1.1.2.zip"
 $PluginName = 'multichain_manager'
 $FixTrx     = $true   # true = aplica tambem a correcao do tronwif (backup antes)
 

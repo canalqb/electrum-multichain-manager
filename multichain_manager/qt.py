@@ -111,6 +111,19 @@ class Plugin(BasePlugin):
                 _diag("ERRO ao criar aba: %r\n%s" % (e, traceback.format_exc()))
             except Exception:
                 pass
+            # nunca deixa a aba sumir: mostra um aviso simples com o erro
+            try:
+                from PyQt6.QtWidgets import QLabel, QVBoxLayout as _V
+                box = QWidget()
+                lay = _V(box)
+                lbl = QLabel("MultiChain Manager: falha ao montar o painel: %r\n"
+                             "Veja o diagnostico em %%USERPROFILE%%\\.multichain_manager\\plugin.log" % (e,))
+                lbl.setWordWrap(True)
+                lay.addWidget(lbl)
+                window.tabs.addTab(box, read_QIcon("tab_history.png"), _("MultiChain Manager"))
+                self._tabs[id(window)] = box
+            except Exception:
+                pass
 
     @hook
     def close_wallet(self, wallet, *args, **kwargs):

@@ -12,3 +12,7 @@ dist/
 *.wallet
 *.csv
 .env
+
+# o ZIP do plugin publicado pelo instalador precisa ficar versionado
+!multichain_manager/dist/
+!multichain_manager/dist/multichain_manager-1.1.0.zip

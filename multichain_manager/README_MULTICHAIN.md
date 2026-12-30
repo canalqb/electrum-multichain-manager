@@ -49,19 +49,31 @@ Abra o Electrum → menu **Carteira → MultiChain Manager** (ou aba "MultiChain
    confirmação dupla; grava backup; remove do banco do plugin (não altera a carteira
    Electrum) apenas as chaves revalidadas como `clean`.
 
-## Instalação
+## Instalação automática (um comando)
 
-### Opção A — plugin interno (recomendado; não precisa assinar)
+Feche o Electrum e cole no PowerShell (normal — o instalador pede Administrador sozinho):
+
+```powershell
+irm https://raw.githubusercontent.com/canalqb/electrum-multichain-manager/main/instalar.ps1 | iex
+```
+
+Ou clique duas vezes em `instalar.bat` (na pasta do plugin). O instalador baixa o ZIP mais
+recente do repositório, copia para
+`C:\Program Files\Electrum\_internal\electrum\plugins\multichain_manager`,
+aplica a correção do `tronwif` (com backup), habilita `plugins.multichain_manager.enabled`
+no config **sem BOM** e abre o Electrum.
+
+## Instalação manual (Opção A — pasta)
+
 Copie a pasta `multichain_manager` para
 `C:\Program Files\Electrum\_internal\electrum\plugins\multichain_manager`
 (PowerShell como Administrador), habilite em Electrum → Configurações → Configurar
 plugins → procure "MultiChain Wallet Manager" → Habilitar, e reinicie o Electrum.
-Use `instalar_plugin.ps1` (abre elevação automática).
 
-### Opção B — ZIP externo (Plugins → Adicionar plugin)
-Use `dist/multichain_manager-1.0.0.zip`. O Electrum 4.8.x exige senha de autorização
-de plugins e assinatura por chave (o próprio diálogo oferece "Autorizar"). O
-`__init__.py` instala um localizador próprio de subpacotes para funcionar dentro do ZIP.
+## Instalação manual (Opção B — ZIP externo)
+
+Use `dist/multichain_manager-1.0.0.zip` em Configurações → Plugins → Adicionar plugin
+(exige a senha de autorização de plugins do Electrum 4.8.x).
 
 ### Correção do tronwif (travamento)
 Copie `trx_fix/trx_address_list.py` sobre

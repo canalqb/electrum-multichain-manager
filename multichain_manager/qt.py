@@ -11,8 +11,17 @@ from electrum.plugin import BasePlugin, hook
 from electrum.gui.qt.util import WindowModalDialog, read_QIcon
 from electrum.gui.common_qt.util import TaskThread
 
-from .core.service import Service
-from .gui.dashboard import Dashboard
+try:
+    from .core.service import Service
+    from .gui.dashboard import Dashboard
+except Exception:  # diagnostico: grava o traceback em ~/.multichain_manager/plugin.log
+    try:
+        from . import _diag
+        import traceback
+        _diag("ERRO importando qt.py:\n" + traceback.format_exc())
+    except Exception:
+        pass
+    raise
 
 if TYPE_CHECKING:
     from electrum.gui.qt.main_window import ElectrumWindow

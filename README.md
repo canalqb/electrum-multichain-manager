@@ -59,6 +59,16 @@ ou copie `tronwif/` por cima da pasta instalada.
    altera a carteira Electrum.
 7. **Auditoria**: tabela `audit` + relatório em texto/JSON.
 
+### Instalação automática (um comando — recomendado)
+Feche o Electrum e cole no PowerShell (normal; o instalador pede Administrador sozinho):
+```powershell
+irm https://raw.githubusercontent.com/canalqb/electrum-multichain-manager/main/instalar.ps1 | iex
+```
+Ele baixa o ZIP do repositório, copia para
+`C:\Program Files\Electrum\_internal\electrum\plugins\multichain_manager`, aplica a
+correção do `tronwif` (com backup), habilita o plugin no config (sem BOM) e abre o Electrum.
+Também há `multichain_manager\instalar.bat` para executar localmente.
+
 ### Instalação — Opção A (recomendada, plugin interno)
 Feche o Electrum e, no PowerShell **como Administrador**:
 ```powershell
@@ -66,7 +76,7 @@ Copy-Item -Recurse -Force .\multichain_manager\ "C:\Program Files\Electrum\_inte
 Remove-Item -Recurse -Force "C:\Program Files\Electrum\_internal\electrum\plugins\multichain_manager\tests" -ErrorAction SilentlyContinue
 ```
 Depois abra o Electrum → Configurações → Configurar plugins → **MultiChain Wallet Manager** → Habilitar.
-(Ou rode `multichain_manager\instalar_plugin.ps1`, que eleva, copia, limpa `__pycache__` e habilita no config.)
+
 
 ### Instalação — Opção B (ZIP externo)
 Use `multichain_manager\dist\multichain_manager-1.0.0.zip` em Configurações → Plugins → Adicionar

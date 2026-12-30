@@ -1,0 +1,814 @@
+{
+ "blockscout_hosts": {
+  "30": [
+   "rootstock.blockscout.com"
+  ],
+  "239": [
+   "tac.blockscout.com",
+   "explorer.tac.build"
+  ],
+  "32769": [
+   "zilliqa.blockscout.com"
+  ],
+  "714": [
+   "eden.blockscout.com"
+  ],
+  "484": [
+   "camp.cloud.blockscout.com"
+  ],
+  "177": [
+   "hsk.blockscout.com"
+  ],
+  "1135": [
+   "blockscout.lisk.com"
+  ],
+  "2340": [
+   "blockscout.testnet-v2.atleta.network"
+  ],
+  "2440": [
+   "blockscout.atleta.network"
+  ],
+  "4352": [
+   "blockscout.memecore.com"
+  ],
+  "5888": [
+   "blockscout.mantrascan.io"
+  ],
+  "31415": [
+   "blockscout.wirexpaychain.com"
+  ],
+  "101010": [
+   "stability.blockscout.com"
+  ],
+  "89346162": [
+   "reya-cronos.blockscout.com"
+  ],
+  "102030": [
+   "creditcoin.blockscout.com"
+  ],
+  "1776": [
+   "blockscout.injective.network"
+  ],
+  "6301": [
+   "blockscout.dual.network"
+  ],
+  "6498": [
+   "mizuhiki.blockscout.com"
+  ],
+  "6714": [
+   "browser.anubispace.org"
+  ],
+  "14": [
+   "flare-explorer.flare.network"
+  ],
+  "25363": [
+   "fluentscan.xyz"
+  ],
+  "4114": [
+   "explorer.mainnet.citrea.xyz"
+  ],
+  "1313161554": [
+   "explorer.aurora.dev"
+  ],
+  "105105": [
+   "explorer.xertra.com"
+  ],
+  "40": [
+   "teloscan.io"
+  ],
+  "173": [
+   "scan.eniac.network"
+  ],
+  "5031": [
+   "explorer.somnia.network"
+  ],
+  "42": [
+   "explorer.lukso.network"
+  ],
+  "7560": [
+   "cyberscan.co"
+  ],
+  "38833": [
+   "explorer.igralabs.com"
+  ],
+  "360": [
+   "shapescan.xyz"
+  ],
+  "248": [
+   "explorer.oasys.games"
+  ],
+  "52014": [
+   "blockexplorer.electroneum.com"
+  ],
+  "1990": [
+   "mainnet.qie.digital"
+  ],
+  "19": [
+   "songbird-explorer.flare.network"
+  ],
+  "72957": [
+   "explorer.rayls.com"
+  ],
+  "2345": [
+   "explorer.goat.network"
+  ],
+  "246": [
+   "explorer.energyweb.org"
+  ],
+  "1440000": [
+   "explorer.xrplevm.org"
+  ],
+  "329": [
+   "explorer.virbicoin.com"
+  ],
+  "1890": [
+   "phoenix.lightlink.io"
+  ],
+  "383414847825": [
+   "zeniqscan.com"
+  ],
+  "35441": [
+   "explorer.q.org"
+  ],
+  "47763": [
+   "xexplorer.neo.org"
+  ],
+  "2121217": [
+   "explorer.gghyper.net"
+  ],
+  "648": [
+   "explorer.endurance.fusionist.io"
+  ],
+  "46": [
+   "explorer.darwinia.network"
+  ],
+  "81": [
+   "explorer.japanopenchain.org"
+  ],
+  "8": [
+   "ctmscan.io"
+  ],
+  "57": [
+   "explorer.syscoin.org"
+  ],
+  "138": [
+   "explorer.d-bis.org"
+  ],
+  "140": [
+   "explorer.eteria.io"
+  ],
+  "157": [
+   "puppyscan.shib.io"
+  ],
+  "182": [
+   "l2-scan.iost.io"
+  ],
+  "209": [
+   "scan.ri-nn.io"
+  ],
+  "215": [
+   "scan.idn-network.com"
+  ],
+  "232": [
+   "explorer.lens.xyz"
+  ],
+  "237": [
+   "explorer.aeredium.io"
+  ],
+  "247": [
+   "blocks.choochain.io"
+  ],
+  "262": [
+   "explorer.surnet.org"
+  ],
+  "263": [
+   "scan.eni.top"
+  ],
+  "291": [
+   "explorer.orderly.network"
+  ],
+  "488": [
+   "blackfortscan.com"
+  ],
+  "680": [
+   "explorer.jasmyscan.net"
+  ],
+  "719": [
+   "puppyscan.shib.io"
+  ],
+  "723": [
+   "bacscan.net"
+  ],
+  "813": [
+   "qng.qitmeer.io"
+  ],
+  "824": [
+   "explorer.mainnet.dailycrypto.net"
+  ],
+  "1019": [
+   "maiscan.org"
+  ],
+  "1062": [
+   "bdbs.bighive-beets.com"
+  ],
+  "1071": [
+   "ogpuscan.io"
+  ],
+  "1188": [
+   "www.mosscan.com"
+  ],
+  "1425": [
+   "explorer.onino.io"
+  ],
+  "1480": [
+   "vanascan.io"
+  ],
+  "1612": [
+   "scan.openledger.xyz"
+  ],
+  "1717": [
+   "explorer.doric.network"
+  ],
+  "1848": [
+   "explorer-evm.mainnet.swisstronik.com"
+  ],
+  "1875": [
+   "explorer.whitechain.io"
+  ],
+  "1961": [
+   "explorer.selendra.org"
+  ],
+  "2255": [
+   "mosscan.com"
+  ],
+  "2325": [
+   "mcnscan.org"
+  ],
+  "2366": [
+   "kitescan.ai"
+  ],
+  "2477": [
+   "explorer.6dochain.com"
+  ],
+  "2605": [
+   "phoscan.org"
+  ],
+  "2679": [
+   "scan.eoraptor.org"
+  ],
+  "2786": [
+   "explorer.apertum.io"
+  ],
+  "3210": [
+   "explorer.avicoin.org"
+  ],
+  "3223": [
+   "explorer-mainnet.xo.market"
+  ],
+  "3330": [
+   "explorer.two-trader.io"
+  ],
+  "3344": [
+   "explorer.pentagon.games"
+  ],
+  "3502": [
+   "exp.jfinpos.com"
+  ],
+  "4000": [
+   "ozonescan.io"
+  ],
+  "4200": [
+   "scan.merlinchain.io"
+  ],
+  "4207": [
+   "edgenscan.io"
+  ],
+  "4370": [
+   "scan.ility.xyz"
+  ],
+  "4613": [
+   "www.veryscan.io"
+  ],
+  "4646": [
+   "mstscan.com"
+  ],
+  "5291": [
+   "explorer.srcecosystem.com"
+  ],
+  "5371": [
+   "mainnet.settlus.network"
+  ],
+  "5858": [
+   "cthscan.com"
+  ],
+  "6001": [
+   "bbscan.io"
+  ],
+  "6292": [
+   "scan.mayachain.io"
+  ],
+  "7000": [
+   "zetascan.com"
+  ],
+  "7337": [
+   "explorer.pruv.network"
+  ],
+  "7862": [
+   "v2.maalscan.io"
+  ],
+  "7979": [
+   "doscan.io"
+  ],
+  "8088": [
+   "explorer.thehelixchain.xyz"
+  ],
+  "8118": [
+   "explorer.shardeum.org"
+  ],
+  "8192": [
+   "toruscan.com"
+  ],
+  "8822": [
+   "explorer.evm.iota.org"
+  ],
+  "8911": [
+   "scan.algen.network"
+  ],
+  "8921": [
+   "scan.alg2.algen.network"
+  ],
+  "8989": [
+   "scan.gmmtchain.io"
+  ],
+  "9008": [
+   "shidoscan.com"
+  ],
+  "9009": [
+   "explorer.yochain.network"
+  ],
+  "9069": [
+   "explorer.nexus.mainnet.apexfusion.org"
+  ],
+  "9369": [
+   "zscan.live"
+  ],
+  "9898": [
+   "scan.larissa.network"
+  ],
+  "15259": [
+   "explorer.poodl.org"
+  ],
+  "17217": [
+   "konetexplorer.io"
+  ],
+  "19516": [
+   "secexplorer.io"
+  ],
+  "20260": [
+   "explorer.sgamainnet.ai"
+  ],
+  "21912": [
+   "scan.nftruth.io"
+  ],
+  "26483": [
+   "explorer.ducatusx.com"
+  ],
+  "33979": [
+   "explorer.funkichain.com"
+  ],
+  "35147": [
+   "coinascan.com"
+  ],
+  "39815": [
+   "ohoscan.com"
+  ],
+  "42420": [
+   "scan.assetchain.org"
+  ],
+  "43419": [
+   "gunzscan.io"
+  ],
+  "50000": [
+   "explorer.citronus.com"
+  ],
+  "65450": [
+   "explorador.scolcoin.com"
+  ],
+  "69420": [
+   "cheesescan.com"
+  ],
+  "71111": [
+   "explorer.guapcoinx.com"
+  ],
+  "78753": [
+   "blockscan.stapleport.com"
+  ],
+  "88819": [
+   "explorer-stagenet.unit0.dev"
+  ],
+  "88881": [
+   "explorer.kuspin.app"
+  ],
+  "97453": [
+   "ledger.sidrachain.com"
+  ],
+  "99110": [
+   "dorsenscan.io"
+  ],
+  "100501": [
+   "explorer.deinfra.net"
+  ],
+  "123321": [
+   "scan.gemchain.org"
+  ],
+  "168169": [
+   "scan.mud.network"
+  ],
+  "179170": [
+   "blockchain.transparency.solutions"
+  ],
+  "224400": [
+   "mainnet.conet.network"
+  ],
+  "250210": [
+   "explorer.plasticherokorea.com"
+  ],
+  "250611": [
+   "explorer.strmchain.com"
+  ],
+  "290783": [
+   "explorer.betaxchain.org"
+  ],
+  "355110": [
+   "explorer.mainnet.bitfinity.network"
+  ],
+  "620156": [
+   "explorer.peercash.io"
+  ],
+  "660279": [
+   "explorer.xai-chain.net"
+  ],
+  "787878": [
+   "scan.wannachain.com"
+  ],
+  "963369": [
+   "explorer.avicoin.org"
+  ],
+  "984122": [
+   "explorer.forma.art"
+  ],
+  "2632500": [
+   "mainnet.cotiscan.io"
+  ],
+  "7771777": [
+   "vyoscan.com"
+  ],
+  "7773777": [
+   "nft.vyoscan.com"
+  ],
+  "9322252": [
+   "xcap-mainnet.explorer.xcap.network"
+  ],
+  "10241024": [
+   "explorer.alienxchain.io"
+  ],
+  "994873017": [
+   "explorer.lumia.org"
+  ],
+  "1313161567": [
+   "explorer.turbo.aurora.dev"
+  ],
+  "1313161573": [
+   "explorer.tuxa.aurora.dev"
+  ],
+  "101001000": [
+   "explorer.glassnet.prismo.network"
+  ],
+  "1082": [
+   "ananntascan.io"
+  ],
+  "1098": [
+   "scan.realchain.io"
+  ],
+  "11111111111": [
+   "explorer.fanati.co"
+  ],
+  "11169": [
+   "evm-explorer.gleec.com"
+  ],
+  "1191": [
+   "scan.joachain.live"
+  ],
+  "11941": [
+   "explorer.nakamcoin.com"
+  ],
+  "12142816": [
+   "scan.winmarchain.io"
+  ],
+  "122605": [
+   "swssscan.swss.io"
+  ],
+  "1313161916": [
+   "0x4e4542bc.explorer.aurora-cloud.dev"
+  ],
+  "13441": [
+   "explorer.mainnet.bridgeless.com"
+  ],
+  "13600000": [
+   "humanity-main.explorer.alchemy.com"
+  ],
+  "1475": [
+   "explorer.cmxofficial.com"
+  ],
+  "15112026": [
+   "bleno.com.br"
+  ],
+  "1520": [
+   "explorer.dolphinode.world"
+  ],
+  "15526": [
+   "nirmalxscan.com"
+  ],
+  "1628": [
+   "explorer.trex.xyz"
+  ],
+  "165": [
+   "fmcscan.com"
+  ],
+  "171717": [
+   "scan.w-chain.com"
+  ],
+  "17771": [
+   "explorer.bit.diamonds"
+  ],
+  "190415": [
+   "explorer.hpp.io"
+  ],
+  "1916": [
+   "scan.epix.zone"
+  ],
+  "1932": [
+   "goldscan.gold"
+  ],
+  "19518": [
+   "stcexplorer.io"
+  ],
+  "1991": [
+   "scan.dnetwork.ai"
+  ],
+  "19911": [
+   "scan.entropychain.live"
+  ],
+  "19998": [
+   "scan.superaichain.ai"
+  ],
+  "20010": [
+   "explorer.mandalachain.io"
+  ],
+  "20260131": [
+   "ma-chain.xyz"
+  ],
+  "2110": [
+   "explorer.parallaxprotocol.org"
+  ],
+  "21970": [
+   "scan.apchain.io"
+  ],
+  "220312": [
+   "explorer.kultchain.com"
+  ],
+  "222": [
+   "opnscan.io"
+  ],
+  "2288": [
+   "scan.mocachain.org"
+  ],
+  "24101": [
+   "explorer.incentiv.io"
+  ],
+  "2500": [
+   "cchainscan.cc"
+  ],
+  "2691": [
+   "explorer.splendor.org"
+  ],
+  "286623": [
+   "main-scan.valuechain.xyz"
+  ],
+  "287": [
+   "netxscan.io"
+  ],
+  "290290": [
+   "pmtscan.com"
+  ],
+  "29032": [
+   "explorer.mainnet.alpen.org"
+  ],
+  "3018": [
+   "scan.aicchain.io"
+  ],
+  "30303": [
+   "explorer.ethiq.network"
+  ],
+  "3111": [
+   "scan.goalpha.org"
+  ],
+  "314169": [
+   "scan.vcrchain.com"
+  ],
+  "326663": [
+   "explorer-dcomm.cogitus.io"
+  ],
+  "327": [
+   "explorer.onyx.org"
+  ],
+  "3318": [
+   "vorascan.io"
+  ],
+  "33303": [
+   "scan.qomx.io"
+  ],
+  "3377": [
+   "tjrscan.com"
+  ],
+  "3535": [
+   "amxscan.com"
+  ],
+  "3567": [
+   "trustgreenscan.com"
+  ],
+  "362": [
+   "dancorescan.com"
+  ],
+  "36888": [
+   "explorer.core.ab.org"
+  ],
+  "369369": [
+   "explorer.denergychain.com"
+  ],
+  "3864": [
+   "haustscan.com"
+  ],
+  "41444": [
+   "explorer-evm.nesa.ai"
+  ],
+  "421018": [
+   "scan.infinitedrive.xyz"
+  ],
+  "4289": [
+   "explorer.tpix.online"
+  ],
+  "4599": [
+   "gtbsblockchain.com"
+  ],
+  "482120": [
+   "explorer.btcw.tech"
+  ],
+  "4848": [
+   "blocksurety.net"
+  ],
+  "4959": [
+   "scan.matrix.io"
+  ],
+  "505": [
+   "dotscan.one"
+  ],
+  "5108": [
+   "anychainscan.com"
+  ],
+  "529375": [
+   "explorer.layerk.com"
+  ],
+  "5552020": [
+   "explorer.windpay.org"
+  ],
+  "5570": [
+   "scan.treasurenet.io"
+  ],
+  "6122": [
+   "explorer.tea.xyz"
+  ],
+  "613419": [
+   "explorer.galactica.com"
+  ],
+  "61564": [
+   "explorer.pine.ink"
+  ],
+  "6359": [
+   "explorer.lorachain.org"
+  ],
+  "65536001": [
+   "explorer.sovra.io"
+  ],
+  "6623": [
+   "explorer.omachain.org"
+  ],
+  "7011": [
+   "scan.linklooot.com"
+  ],
+  "704851": [
+   "explorer.mars-chain.io"
+  ],
+  "712217": [
+   "pranascan.soapbox.community"
+  ],
+  "76401": [
+   "scan.uselog.xyz"
+  ],
+  "7667": [
+   "carrscan.io"
+  ],
+  "777178": [
+   "makascan.io"
+  ],
+  "7776": [
+   "explorer.pandasea.io"
+  ],
+  "7847": [
+   "explorer.hyvechain.com"
+  ],
+  "838838": [
+   "explorer.hypercluster.org"
+  ],
+  "8678671": [
+   "beta.vncscan.io"
+  ],
+  "8800": [
+   "azorescan.com"
+  ],
+  "88088": [
+   "scan.plusmain.net"
+  ],
+  "88788": [
+   "explorer.ptekcoin.com"
+  ],
+  "88808": [
+   "scan.receh.web.id"
+  ],
+  "88868": [
+   "explorer.qts-chain.com"
+  ],
+  "892": [
+   "explorer.advanceblockchain.io"
+  ],
+  "9200": [
+   "lightscan.app"
+  ],
+  "970803": [
+   "scan.primox.online"
+  ],
+  "1": [
+   "eth.blockscout.com"
+  ],
+  "8453": [
+   "base.blockscout.com"
+  ],
+  "10": [
+   "optimism.blockscout.com"
+  ],
+  "100": [
+   "gnosis.blockscout.com"
+  ],
+  "42220": [
+   "celo.blockscout.com"
+  ],
+  "324": [
+   "zksync.blockscout.com"
+  ],
+  "534352": [
+   "scroll.blockscout.com"
+  ],
+  "137": [
+   "polygon.blockscout.com"
+  ],
+  "42161": [
+   "arbitrum.blockscout.com"
+  ],
+  "1868": [
+   "soneium.blockscout.com"
+  ],
+  "130": [
+   "unichain.blockscout.com"
+  ],
+  "4326": [
+   "megaeth.blockscout.com"
+  ],
+  "61": [
+   "etc.blockscout.com"
+  ],
+  "4663": [
+   "robinhoodchain.blockscout.com"
+  ]
+ },
+ "routescan_chains": [
+  1,
+  43114,
+  5000,
+  432204,
+  288,
+  4337,
+  43111,
+  88888,
+  6900
+ ]
+}

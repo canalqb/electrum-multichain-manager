@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
+*.log
+.dist/
+dist/
+*.db
+*.sqlite
+*.sqlite3
+*.wallet
+*.csv
+.env

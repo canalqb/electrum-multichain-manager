@@ -23,6 +23,7 @@
 # CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 import enum
+import threading
 import time
 from functools import partial
 from typing import TYPE_CHECKING
@@ -51,6 +52,7 @@ _MONO_FONT = QFont(MONOSPACE_FONT)
 
 class TrxAddressList(MyTreeView):
     balance_ready = pyqtSignal(str, int)
+    import_progress = pyqtSignal(int)
 
     class Columns(MyTreeView.BaseColumnsEnum):
         ADDRESS = enum.auto()
@@ -300,6 +302,10 @@ class TrxAddressList(MyTreeView):
         self.update()
 
     def import_from_wallet_dialog(self):
+        if getattr(self, '_import_thread', None) and self._import_thread.isRunning():
+            QMessageBox.information(self.main_window, _("Import from wallet"),
+                                    _("An import is already in progress."))
+            return
         wallet = self.wallet
         if not wallet.can_export():
             QMessageBox.warning(self.main_window, _("Error"),
@@ -318,13 +324,15 @@ class TrxAddressList(MyTreeView):
             return
 
         from PyQt6.QtWidgets import QProgressDialog
-        from PyQt6.QtWidgets import QApplication
+        cancel_event = threading.Event()
         progress = QProgressDialog(_("Importing TRX addresses..."), _("Cancel"), 0, len(addresses), self.main_window)
         progress.setWindowTitle(_("Import from wallet"))
         progress.setWindowModality(Qt.WindowModality.WindowModal)
-        progress.setAutoClose(True)
-        progress.setAutoReset(True)
+        progress.setAutoClose(False)
+        progress.setAutoReset(False)
         progress.setMinimumDuration(0)
+        progress.canceled.connect(cancel_event.set)
+        self.import_progress.connect(progress.setValue, Qt.ConnectionType.UniqueConnection)
         progress.show()
 
         imported = 0
@@ -333,8 +341,8 @@ class TrxAddressList(MyTreeView):
         def do_import():
             nonlocal imported, errors
             for i, btc_address in enumerate(addresses):
-                if progress.wasCanceled():
-                    return
+                if cancel_event.is_set():
+                    return None
                 try:
                     wif = wallet.export_private_key(btc_address, password)
                     secret = _parse_key(wif)
@@ -344,25 +352,42 @@ class TrxAddressList(MyTreeView):
                         imported += 1
                 except Exception as e:
                     errors.append(f"{btc_address}: {e}")
-                progress.setValue(i + 1)
-                QApplication.processEvents()
+                self.import_progress.emit(i + 1)
             return imported, errors
 
-        def on_done(result):
+        def disconnect_progress():
+            try:
+                self.import_progress.disconnect(progress.setValue)
+            except (TypeError, RuntimeError):
+                pass
+
+        def on_success(result):
+            disconnect_progress()
             progress.close()
             if result is None:
                 self.update()
                 return
-            imported, errors = result
+            imported_count, errors_list = result
             self.update()
-            msg = _("Imported {} TRX address(es).").format(imported)
-            if errors:
-                msg += "\n\n" + _("Errors:") + "\n" + "\n".join(errors[:10])
+            msg = _("Imported {} TRX address(es).").format(imported_count)
+            if errors_list:
+                msg += "\n\n" + _("Errors:") + "\n" + "\n".join(errors_list[:10])
             QMessageBox.information(self.main_window, _("Import from wallet"), msg)
 
-        self._thread = TaskThread(self)
-        self._thread.add(do_import, on_done, lambda: progress.cancel())
-        progress.show()
+        def on_error(exc_info):
+            disconnect_progress()
+            progress.close()
+            QMessageBox.warning(self.main_window, _("Import from wallet"),
+                                _("Import failed: {}").format(exc_info[1]))
+
+        def on_done():
+            disconnect_progress()
+            progress.close()
+            cancel_event.set()
+
+        self._import_thread = TaskThread(self)
+        self._import_thread.add(
+            do_import, on_success, on_done, on_error, cancel=cancel_event.set)
 
     def remove_selected(self):
         selected = self.selected_in_column(self.Columns.ADDRESS)

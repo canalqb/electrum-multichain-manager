@@ -69,6 +69,35 @@ Ele baixa o ZIP do repositório, copia para
 correção do `tronwif` (com backup), habilita o plugin no config (sem BOM) e abre o Electrum.
 Também há `instalar.bat` (na raiz do repositório) para executar localmente.
 
+### Se o Windows Defender ou o UAC atrapalhar
+O script `instalar.ps1` não é assinado digitalmente e baixa/copia arquivos para
+`Program Files`, então o Windows Defender (SmartScreen / Acesso controlado a pastas) pode
+marcá-lo como ameaça, e o `Start-Process -Verb RunAs` pode falhar com **"Acesso negado"**
+quando o PowerShell atual não pode pedir elevação (por exemplo, política de UAC ou Defender).
+
+O que fazer:
+1. **Abra o PowerShell como Administrador** (botão Iniciar → clique direito → *Terminal (Administrador)*)
+   e rode o mesmo comando. Sem o pedido de elevação, não há o erro de `Start-Process`.
+2. Se o Defender bloquear o download, verifique o histórico em
+   *Segurança do Windows → Proteção contra vírus e ameaças → Histórico de proteção* e escolha
+   **Permitir no dispositivo** (o arquivo é o instalador do seu próprio repositório).
+   Só adicione exclusão para a pasta `C:\Program Files\Electrum\_internal\electrum\plugins\multichain_manager`
+   ou para o `instalar.ps1` se você confiar no código — confira o SHA-256 do ZIP publicado:
+   `Get-FileHash .\multichain_manager-1.1.2.zip -Algorithm SHA256`.
+3. **Instalação manual (sem script)** — no PowerShell Administrador:
+```powershell
+$z = "$env:TEMP\mcm.zip"
+Invoke-WebRequest "https://raw.githubusercontent.com/canalqb/electrum-multichain-manager/main/multichain_manager/dist/multichain_manager-1.1.2.zip" -OutFile $z -UseBasicParsing
+$t = "$env:TEMP\mcm_x"; Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue; Expand-Archive $z $t -Force
+$d = "C:\Program Files\Electrum\_internal\electrum\plugins\multichain_manager"
+Get-Process -Name "electrum-4*" -ErrorAction SilentlyContinue | Stop-Process -Force
+if (Test-Path $d) { Move-Item $d "$d.backup_$(Get-Date -Format yyyyMMdd_HHmmss)" -Force }
+Copy-Item -Recurse -Force "$t\multichain_manager" $d
+Start-Process "C:\Program Files\Electrum\electrum-4.8.2.exe"
+```
+O instalador também aceita um ZIP já baixado: defina `$env:MCM_ZIP = "C:\caminho\multichain_manager-1.1.2.zip"`
+antes de rodar (ele não baixa nada da internet nesse modo).
+
 ### Instalação — Opção A (recomendada, plugin interno)
 Feche o Electrum e, no PowerShell **como Administrador**:
 ```powershell

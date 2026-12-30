@@ -27,7 +27,30 @@ if (-not (Test-Admin)) {
     } else {
         $cmd = "irm '" + $RepoRaw + "/instalar.ps1' | iex"
     }
-    Start-Process powershell.exe -Verb RunAs -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', $cmd) | Out-Null
+    $elevou = $false
+    try {
+        Start-Process powershell.exe -Verb RunAs -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', $cmd) -ErrorAction Stop | Out-Null
+        $elevou = $true
+    } catch {
+        $elevou = $false
+    }
+    if (-not $elevou) {
+        Write-Host ''
+        Write-Host 'NAO FOI POSSIVEL PEDIR ADMINISTRADOR AUTOMATICAMENTE (Acesso negado / UAC bloqueado).' -ForegroundColor Red
+        Write-Host 'Abra o PowerShell como Administrador: botao Iniciar -> clique direito -> "Terminal (Administrador)"' -ForegroundColor Yellow
+        Write-Host ' (ou "Windows PowerShell (Administrador)") e rode o mesmo comando de novo:' -ForegroundColor Yellow
+        Write-Host ('  irm ' + $RepoRaw + '/instalar.ps1 | iex') -ForegroundColor Cyan
+        Write-Host ''
+        Write-Host 'Alternativa sem script (manual), no PowerShell Administrador:' -ForegroundColor Yellow
+        Write-Host '  $z = "$env:TEMP\mcm.zip"; Invoke-WebRequest "' + $ZipUrl + '" -OutFile $z -UseBasicParsing' -ForegroundColor Cyan
+        Write-Host '  $t = "$env:TEMP\mcm_x"; Remove-Item -Recurse -Force $t -ErrorAction SilentlyContinue; Expand-Archive $z $t -Force' -ForegroundColor Cyan
+        Write-Host '  $d = "C:\Program Files\Electrum\_internal\electrum\plugins\multichain_manager"' -ForegroundColor Cyan
+        Write-Host '  Get-Process -Name "electrum-4*" -ErrorAction SilentlyContinue | Stop-Process -Force' -ForegroundColor Cyan
+        Write-Host '  if (Test-Path $d) { Move-Item $d "$d.backup_$(Get-Date -Format yyyyMMdd_HHmmss)" -Force }' -ForegroundColor Cyan
+        Write-Host '  Copy-Item -Recurse -Force "$t\multichain_manager" $d' -ForegroundColor Cyan
+        Write-Host '  Start-Process "C:\Program Files\Electrum\electrum-4.8.2.exe"' -ForegroundColor Cyan
+        exit 1
+    }
     exit
 }
 
@@ -61,11 +84,16 @@ if ($procs) {
 }
 
 # --- 4) baixar e extrair o ZIP --------------------------------------------
-Write-Host ("Baixando " + $ZipUrl + " ...")
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $tmpZip = Join-Path $env:TEMP ('mcm_' + [guid]::NewGuid().ToString('N') + '.zip')
 $tmpDir = Join-Path $env:TEMP ('mcm_' + [guid]::NewGuid().ToString('N'))
-Invoke-WebRequest -Uri $ZipUrl -OutFile $tmpZip -UseBasicParsing
+if ($env:MCM_ZIP -and (Test-Path $env:MCM_ZIP)) {
+    Write-Host ("Usando ZIP local: " + $env:MCM_ZIP)
+    $tmpZip = $env:MCM_ZIP
+} else {
+    Write-Host ("Baixando " + $ZipUrl + " ...")
+    Invoke-WebRequest -Uri $ZipUrl -OutFile $tmpZip -UseBasicParsing
+}
 Expand-Archive -Path $tmpZip -DestinationPath $tmpDir -Force
 $srcDir = Join-Path $tmpDir $PluginName
 if (-not (Test-Path (Join-Path $srcDir 'manifest.json'))) {
